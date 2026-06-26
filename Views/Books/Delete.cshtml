@@ -1,0 +1,51 @@
+@model AspNetWeek5.Mvc.ViewModels.BookDetailViewModel
+@{
+    ViewData["Title"] = "Xác nhận xóa";
+}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-7">
+        <div class="card shadow-sm border-danger">
+            <div class="card-header bg-danger text-white">
+                <h4 class="mb-0">🗑️ Xác nhận xóa sách</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    ⚠️ Bạn có chắc muốn xóa sách này không? Sách sẽ được chuyển vào <strong>Thùng rác</strong> và có thể khôi phục sau.
+                </div>
+                <table class="table table-bordered">
+                    <tr>
+                        <th class="table-light">BookCode</th>
+                        <td><code>@Model.BookCode</code></td>
+                    </tr>
+                    <tr>
+                        <th class="table-light">Tên sách</th>
+                        <td>@Model.Title</td>
+                    </tr>
+                    <tr>
+                        <th class="table-light">Tác giả</th>
+                        <td>@Model.Author</td>
+                    </tr>
+                    <tr>
+                        <th class="table-light">Giá</th>
+                        <td>@Model.Price.ToString("N0") ₫</td>
+                    </tr>
+                    <tr>
+                        <th class="table-light">Thể loại</th>
+                        <td>@Model.Genre</td>
+                    </tr>
+                    <tr>
+                        <th class="table-light">Nhà xuất bản</th>
+                        <td>@Model.Publisher</td>
+                    </tr>
+                </table>
+                <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-danger">🗑️ Xác nhận xóa</button>
+                        <a asp-action="Detail" asp-route-id="@Model.Id" class="btn btn-outline-secondary">↩ Hủy, quay lại</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

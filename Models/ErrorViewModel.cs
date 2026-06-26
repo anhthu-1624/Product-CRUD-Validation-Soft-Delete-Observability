@@ -1,4 +1,4 @@
-namespace AspNetWeek4.Mvc.Models;
+namespace AspNetWeek5.Mvc.Models;
 
 public class ErrorViewModel
 {

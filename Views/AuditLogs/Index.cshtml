@@ -1,0 +1,70 @@
+@model IEnumerable<AspNetWeek5.Mvc.ViewModels.AuditLogItemViewModel>
+@{
+    ViewData["Title"] = "Audit Logs";
+}
+
+<div class="mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>📝 Audit Logs</h2>
+        <span class="text-muted small">Hiển thị tất cả — kể cả đã xóa mềm</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>BookCode</th>
+                    <th>Tên sách</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-center">Ngày tạo</th>
+                    <th class="text-center">Cập nhật lần cuối</th>
+                    <th class="text-center">Ngày xóa</th>
+                    <th class="text-center">Chi tiết</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr class="@(item.IsDeleted ? "table-danger" : "")">
+                        <td><code>@item.BookCode</code></td>
+                        <td>@item.Title</td>
+                        <td class="text-center">
+                            @if (item.IsDeleted)
+                            {
+                                <span class="badge bg-danger">🗑️ Đã xóa</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success">✅ Còn bán</span>
+                            }
+                        </td>
+                        <td class="text-center small">
+                            @item.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+                        </td>
+                        <td class="text-center small">
+                            @item.UpdatedAt.ToString("dd/MM/yyyy HH:mm")
+                        </td>
+                        <td class="text-center small text-muted">
+                            @(item.DeletedAt.HasValue
+                                ? item.DeletedAt.Value.ToString("dd/MM/yyyy HH:mm")
+                                : "—")
+                        </td>
+                        <td class="text-center">
+                            <a asp-controller="Books"
+                               asp-action="Detail"
+                               asp-route-id="@item.Id"
+                               class="btn btn-sm btn-outline-info">👁</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info text-center">
+            Chưa có dữ liệu nào trong hệ thống.
+        </div>
+    }
+</div>

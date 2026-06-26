@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace AspNetWeek4.Mvc.ViewModels;
+namespace AspNetWeek5.Mvc.ViewModels;
 
 public class SaleCreateViewModel
 {

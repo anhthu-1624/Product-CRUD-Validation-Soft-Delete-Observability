@@ -1,20 +1,25 @@
-using AspNetWeek4.Mvc.Data;
-using AspNetWeek4.Mvc.Models;
-using AspNetWeek4.Mvc.ViewModels;
+using AspNetWeek5.Mvc.Data;
+using AspNetWeek5.Mvc.Models;
+using AspNetWeek5.Mvc.ViewModels;
 using Microsoft.EntityFrameworkCore;
-using AspNetWeek4.Mvc.Repositories;
+using AspNetWeek5.Mvc.Repositories;
 
-namespace AspNetWeek4.Mvc.Services;
+namespace AspNetWeek5.Mvc.Services;
 
 public class SaleService : ISaleService
 {
     private readonly ISaleRepository _saleRepository;
     private readonly AppDbContext _context;
+    private readonly ILogger<SaleService> _logger;
 
-    public SaleService(ISaleRepository saleRepository, AppDbContext context)
+    public SaleService(
+        ISaleRepository saleRepository,
+        AppDbContext context,
+        ILogger<SaleService> logger)
     {
         _saleRepository = saleRepository;
         _context = context;
+        _logger = logger;
     }
 
     public async Task<List<Sale>> GetOrdersAsync()
@@ -35,13 +40,23 @@ public class SaleService : ISaleService
         try
         {
             var book = await _context.Books
-                .FirstOrDefaultAsync(b => b.Id == model.BookId);
+                .FirstOrDefaultAsync(b => b.Id == model.BookId && !b.IsDeleted);
 
-            if (book == null)
-                throw new Exception("Book not found");
+            if (book is null)
+            {
+                _logger.LogWarning(
+                    "CreateOrder: Book not found or deleted. BookId={BookId}", model.BookId);
+                throw new InvalidOperationException("Sách không tồn tại hoặc đã bị xóa.");
+            }
 
             if (book.Stock < model.Quantity)
-                throw new Exception("Not enough stock");
+            {
+                _logger.LogWarning(
+                    "CreateOrder: Not enough stock. BookId={BookId} Requested={Requested} Available={Available}",
+                    book.Id, model.Quantity, book.Stock);
+                throw new InvalidOperationException(
+                    $"Không đủ hàng: tồn kho hiện tại {book.Stock}, yêu cầu {model.Quantity}.");
+            }
 
             var sale = new Sale
             {
@@ -49,33 +64,42 @@ public class SaleService : ISaleService
                 TotalAmount = book.Price * model.Quantity
             };
 
-            await _saleRepository.AddAsync(sale);      
-            await _saleRepository.SaveChangesAsync();
-
-            var item = new SaleItem
+            sale.SaleItems.Add(new SaleItem
             {
-                SaleId = sale.Id,
                 BookId = book.Id,
                 Quantity = model.Quantity,
                 UnitPrice = book.Price
-            };
+            });
 
-            _context.SaleItems.Add(item);
+            await _saleRepository.AddAsync(sale);
+            await _saleRepository.SaveChangesAsync();
 
             book.Stock -= model.Quantity;
+            book.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
+
+            _logger.LogInformation(
+                "CreateOrder thành công | SaleId={SaleId} BookId={BookId} Quantity={Quantity} TotalAmount={TotalAmount}",
+                sale.Id, book.Id, model.Quantity, sale.TotalAmount);
         }
-        catch
+        catch (Exception ex) when (ex is not InvalidOperationException)
+        {
+            _logger.LogError(ex, "CreateOrder thất bại với lỗi không xác định. BookId={BookId}", model.BookId);
+            await transaction.RollbackAsync();
+            throw;
+        }
+        catch (InvalidOperationException)
         {
             await transaction.RollbackAsync();
             throw;
         }
     }
+
     public async Task<List<SaleHistoryViewModel>> GetSaleHistoryAsync()
-{
-    var sales = await _saleRepository.GetAllReadOnlyAsync();
+    {
+        var sales = await _saleRepository.GetAllReadOnlyAsync();
 
         return sales
             .OrderByDescending(s => s.CreatedAt)
@@ -93,5 +117,5 @@ public class SaleService : ISaleService
                     UnitPrice = si.UnitPrice
                 }).ToList()
             }).ToList();
-}
+    }
 }

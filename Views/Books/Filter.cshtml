@@ -1,56 +1,92 @@
-@model AspNetWeek4.Mvc.ViewModels.BookFilterViewModel
-@{ ViewData["Title"] = "Lọc sách"; }
-
-<h2>Lọc sách</h2>
-
-<form method="get" class="row g-3 mb-4">
-    <div class="col-md-3">
-        <label class="form-label">Danh mục</label>
-        <select name="categoryId" class="form-select">
-            <option value="">-- Tất cả --</option>
-            @foreach (var c in Model.Categories)
-            {
-                <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Name</option>
-            }
-        </select>
+@model AspNetWeek5.Mvc.ViewModels.BookFilterViewModel
+@{
+    ViewData["Title"] = "Lọc sách";
+}
+<div class="mt-4">
+    <h2>🔍 Lọc sách</h2>
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <form asp-action="Filter" method="get">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Từ khóa</label>
+                        <input type="text" name="keyword" value="@Model.Keyword"
+                               class="form-control" placeholder="Tên sách, tác giả, BookCode..." />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Tình trạng tồn kho</label>
+                        <select name="stockStatus" class="form-select">
+                            <option value="">-- Tất cả --</option>
+                            <option value="low" selected="@(Model.StockStatus == "low" ? "selected" : null)">⚠️ Sắp hết (≤ MinStock)</option>
+                            <option value="ok"  selected="@(Model.StockStatus == "ok"  ? "selected" : null)">✅ Còn hàng</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Thể loại</label>
+                        <select name="genre" class="form-select">
+                            <option value="">-- Tất cả --</option>
+                            @foreach (var g in (List<string>)ViewBag.Genres)
+                            {
+                                <option value="@g" selected="@(Model.Genre == g ? "selected" : null)">@g</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary w-100">🔍 Lọc</button>
+                        <a asp-action="Filter" class="btn btn-outline-secondary w-100">↺</a>
+                    </div>
+                </div>
+            </form>
+        </div>
     </div>
-    <div class="col-md-3">
-        <label class="form-label">Giá từ</label>
-        <input name="minPrice" type="number" class="form-control" value="@Model.MinPrice" placeholder="0" />
-    </div>
-    <div class="col-md-3">
-        <label class="form-label">Giá đến</label>
-        <input name="maxPrice" type="number" class="form-control" value="@Model.MaxPrice" placeholder="1000000" />
-    </div>
-    <div class="col-md-3 d-flex align-items-end">
-        <button type="submit" class="btn btn-primary w-100">Lọc</button>
-    </div>
-</form>
+    @if (!Model.HasSearched)
+    {
+        <div class="alert alert-info">💡 Nhập từ khóa hoặc chọn bộ lọc để tìm kiếm.</div>
+    }
+    else if (!Model.Results.Any())
+    {
+        <div class="alert alert-warning text-center py-4">
+            <h5>😔 Không tìm thấy kết quả</h5>
+            <p class="mb-0 text-muted">Không có sách nào khớp với điều kiện lọc. Thử lại với từ khóa khác.</p>
+        </div>
+    }
+    else
+    {
+        <div class="mb-2 text-muted">Tìm thấy <strong>@Model.Results.Count()</strong> kết quả</div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>BookCode</th><th>Tên sách</th><th>Tác giả</th>
+                        <th>Thể loại</th><th class="text-end">Giá</th>
+                        <th class="text-center">Tồn kho</th><th class="text-center">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var book in Model.Results)
+                    {
+                        <tr>
+                            <td><code>@book.BookCode</code></td>
+                            <td>@book.Title</td>
+                            <td>@book.Author</td>
+                            <td>@book.Genre</td>
+                            <td class="text-end">@book.Price.ToString("N0") ₫</td>
+                            <td class="text-center">
+                                @if (book.Stock <= book.MinStock)
+                                { <span class="badge bg-danger">⚠️ @book.Stock</span> }
+                                else
+                                { <span class="badge bg-success">✅ @book.Stock</span> }
+                            </td>
+                            <td class="text-center">
+                                <a asp-action="Detail" asp-route-id="@book.Id" class="btn btn-sm btn-outline-info">👁 Chi tiết</a>
+                                <a asp-action="Edit"   asp-route-id="@book.Id" class="btn btn-sm btn-outline-warning">✏️ Sửa</a>
+                                <a asp-action="Delete" asp-route-id="@book.Id" class="btn btn-sm btn-outline-danger">🗑️ Xóa</a>
 
-<p class="text-muted">Tìm thấy <strong>@Model.Results.Count</strong> cuốn sách.</p>
-
-<table class="table table-bordered table-hover">
-    <thead class="table-dark">
-        <tr>
-            <th>Tên sách</th>
-            <th>Tác giả</th>
-            <th>Thể loại</th>
-            <th>Giá</th>
-            <th>Tồn kho</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var b in Model.Results)
-        {
-            <tr>
-                <td>@b.Title</td>
-                <td>@b.Author</td>
-                <td>@b.Genre</td>
-                <td>@b.Price.ToString("N0") VNĐ</td>
-                <td>@b.Stock</td>
-                <td><a href="/Books/Details/@b.Id" class="btn btn-sm btn-outline-primary">Xem</a></td>
-            </tr>
-        }
-    </tbody>
-</table>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

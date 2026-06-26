@@ -1,7 +1,7 @@
-using AspNetWeek4.Mvc.Models;
-using AspNetWeek4.Mvc.ViewModels;
+using AspNetWeek5.Mvc.Models;
+using AspNetWeek5.Mvc.ViewModels;
 
-namespace AspNetWeek4.Mvc.Services;
+namespace AspNetWeek5.Mvc.Services;
 
 public interface ISaleService
 {

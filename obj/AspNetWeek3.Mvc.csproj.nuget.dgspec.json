@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "D:\\AspNetWeek4.Mvc\\AspNetWeek3.Mvc.csproj": {}
+    "D:\\AspNetWeek5.Mvc\\AspNetWeek3.Mvc.csproj": {}
   },
   "projects": {
-    "D:\\AspNetWeek4.Mvc\\AspNetWeek3.Mvc.csproj": {
+    "D:\\AspNetWeek5.Mvc\\AspNetWeek3.Mvc.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "D:\\AspNetWeek4.Mvc\\AspNetWeek3.Mvc.csproj",
+        "projectUniqueName": "D:\\AspNetWeek5.Mvc\\AspNetWeek3.Mvc.csproj",
         "projectName": "AspNetWeek3.Mvc",
-        "projectPath": "D:\\AspNetWeek4.Mvc\\AspNetWeek3.Mvc.csproj",
+        "projectPath": "D:\\AspNetWeek5.Mvc\\AspNetWeek3.Mvc.csproj",
         "packagesPath": "C:\\Users\\ANH THU\\.nuget\\packages\\",
-        "outputPath": "D:\\AspNetWeek4.Mvc\\obj\\",
+        "outputPath": "D:\\AspNetWeek5.Mvc\\obj\\",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "C:\\Users\\ANH THU\\AppData\\Roaming\\NuGet\\NuGet.Config"
@@ -57,6 +57,22 @@
             "Microsoft.EntityFrameworkCore.SqlServer": {
               "target": "Package",
               "version": "[10.0.9, )"
+            },
+            "Microsoft.EntityFrameworkCore.Sqlite": {
+              "target": "Package",
+              "version": "[10.0.9, )"
+            },
+            "Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore": {
+              "target": "Package",
+              "version": "[10.0.9, )"
+            },
+            "Serilog.AspNetCore": {
+              "target": "Package",
+              "version": "[10.0.0, )"
+            },
+            "Serilog.Sinks.File": {
+              "target": "Package",
+              "version": "[7.0.0, )"
             }
           },
           "imports": [

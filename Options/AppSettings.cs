@@ -1,4 +1,4 @@
-namespace AspNetWeek4.Mvc.Options;
+namespace AspNetWeek5.Mvc.Options;
 
 public class AppSettings
 {

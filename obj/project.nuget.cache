@@ -1,12 +1,13 @@
 {
   "version": 2,
-  "dgSpecHash": "yBo/IbTp5M0=",
+  "dgSpecHash": "PBlu2qvIZWo=",
   "success": true,
-  "projectFilePath": "D:\\AspNetWeek4.Mvc\\AspNetWeek3.Mvc.csproj",
+  "projectFilePath": "D:\\AspNetWeek5.Mvc\\AspNetWeek5.Mvc.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\ANH THU\\.nuget\\packages\\azure.core\\1.47.1\\azure.core.1.47.1.nupkg.sha512",
     "C:\\Users\\ANH THU\\.nuget\\packages\\azure.identity\\1.14.2\\azure.identity.1.14.2.nupkg.sha512",
     "C:\\Users\\ANH THU\\.nuget\\packages\\humanizer.core\\2.14.1\\humanizer.core.2.14.1.nupkg.sha512",
+    "C:\\Users\\ANH THU\\.nuget\\packages\\microsoft.aspnetcore.diagnostics.healthchecks\\2.2.0\\microsoft.aspnetcore.diagnostics.healthchecks.2.2.0.nupkg.sha512",
     "C:\\Users\\ANH THU\\.nuget\\packages\\microsoft.bcl.asyncinterfaces\\8.0.0\\microsoft.bcl.asyncinterfaces.8.0.0.nupkg.sha512",
     "C:\\Users\\ANH THU\\.nuget\\packages\\microsoft.bcl.cryptography\\9.0.4\\microsoft.bcl.cryptography.9.0.4.nupkg.sha512",
     "C:\\Users\\ANH THU\\.nuget\\packages\\microsoft.build.framework\\18.0.2\\microsoft.build.framework.18.0.2.nupkg.sha512",
@@ -51,5 +52,18 @@
     "C:\\Users\\ANH THU\\.nuget\\packages\\system.security.cryptography.pkcs\\9.0.4\\system.security.cryptography.pkcs.9.0.4.nupkg.sha512",
     "C:\\Users\\ANH THU\\.nuget\\packages\\system.security.cryptography.protecteddata\\9.0.4\\system.security.cryptography.protecteddata.9.0.4.nupkg.sha512"
   ],
-  "logs": []
+  "logs": [
+    {
+      "code": "NU1510",
+      "level": "Warning",
+      "message": "PackageReference Microsoft.AspNetCore.Diagnostics.HealthChecks will not be pruned. Consider removing this package from your dependencies, as it is likely unnecessary.",
+      "projectPath": "D:\\AspNetWeek5.Mvc\\AspNetWeek5.Mvc.csproj",
+      "warningLevel": 1,
+      "filePath": "D:\\AspNetWeek5.Mvc\\AspNetWeek5.Mvc.csproj",
+      "libraryId": "Microsoft.AspNetCore.Diagnostics.HealthChecks",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    }
+  ]
 }

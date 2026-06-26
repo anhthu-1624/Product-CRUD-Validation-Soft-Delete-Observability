@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace AspNetWeek4.Mvc.Migrations
+namespace AspNetWeek5.Mvc.Migrations
 {
     /// <inheritdoc />
     public partial class AddBookCode : Migration

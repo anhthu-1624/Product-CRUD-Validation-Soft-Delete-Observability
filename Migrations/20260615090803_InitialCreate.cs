@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
 
-namespace AspNetWeek4.Mvc.Migrations
+namespace AspNetWeek5.Mvc.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration
@@ -55,7 +55,7 @@ namespace AspNetWeek4.Mvc.Migrations
                     Stock = table.Column<int>(type: "int", nullable: false),
                     MinStock = table.Column<int>(type: "int", nullable: false),
                     PublishedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    LastUpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),
                     CategoryId = table.Column<int>(type: "int", nullable: false)
                 },
                 constraints: table =>
@@ -108,7 +108,7 @@ namespace AspNetWeek4.Mvc.Migrations
 
             migrationBuilder.InsertData(
                 table: "Books",
-                columns: new[] { "Id", "Author", "CategoryId", "Genre", "Isbn", "LastUpdatedAt", "MinStock", "Price", "PublishedDate", "Publisher", "Stock", "Title" },
+                columns: new[] { "Id", "Author", "CategoryId", "Genre", "Isbn", "UpdatedAt", "MinStock", "Price", "PublishedDate", "Publisher", "Stock", "Title" },
                 values: new object[,]
                 {
                     { 1, "Robert C. Martin", 1, "Programming", "9780132350884", new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), 2, 450000m, new DateTime(2008, 8, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Prentice Hall", 10, "Clean Code" },

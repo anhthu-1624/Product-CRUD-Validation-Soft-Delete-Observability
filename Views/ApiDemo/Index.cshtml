@@ -1,0 +1,24 @@
+@{
+    ViewData["Title"] = "API Error Example";
+}
+
+<h2 class="mb-4">API Error Example - ProblemDetails 404</h2>
+
+<pre id="result" class="bg-dark text-light p-4 rounded" style="font-size: 0.9rem; min-height: 120px;">
+    <code>Đang tải...</code>
+</pre>
+
+@section Scripts {
+    <script>
+        (async function () {
+            const pre = document.getElementById('result');
+            try {
+                const res = await fetch('/api/books/9999');
+                const data = await res.json();
+                pre.innerHTML = '<code>' + JSON.stringify(data, null, 2) + '</code>';
+            } catch (e) {
+                pre.innerHTML = '<code class="text-danger">Lỗi: ' + e.message + '</code>';
+            }
+        })();
+    </script>
+}

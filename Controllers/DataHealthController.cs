@@ -1,9 +1,10 @@
-using AspNetWeek4.Mvc.Data;
-using AspNetWeek4.Mvc.ViewModels;
+// Controllers/DataHealthController.cs
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using AspNetWeek5.Mvc.Data;
+using AspNetWeek5.Mvc.ViewModels;
 
-namespace AspNetWeek4.Mvc.Controllers;
+namespace AspNetWeek5.Mvc.Controllers;
 
 public class DataHealthController : Controller
 {
@@ -14,58 +15,70 @@ public class DataHealthController : Controller
         _context = context;
     }
 
+
     public async Task<IActionResult> Index()
+{
+    var checks = new List<DataHealthCheck>();
+
+    // 1. Tổng số sách
+    var totalBooks = await _context.Books.IgnoreQueryFilters().AsNoTracking().CountAsync();
+    checks.Add(new DataHealthCheck
     {
-        // Kiểm tra Migration
-        var appliedMigrations = await _context.Database.GetAppliedMigrationsAsync();
-        var lastMigration = appliedMigrations.LastOrDefault() ?? "None";
+        Check    = "Tổng số sách (bao gồm đã xóa)",
+        Expected = "> 0",
+        Actual   = totalBooks.ToString(),
+        Status   = totalBooks > 0 ? "OK" : "FAIL",
+        Note     = "Kiểm tra DB có dữ liệu"
+    });
 
-        // Kiểm tra Seed Data (AsNoTracking)
-        var bookCount = await _context.Books.AsNoTracking().CountAsync();
-        var categoryCount = await _context.Categories.AsNoTracking().CountAsync();
+    // 2. Sách đang active
+    var activeBooks = await _context.Books.AsNoTracking().CountAsync();
+    checks.Add(new DataHealthCheck
+    {
+        Check    = "Sách active (chưa xóa)",
+        Expected = "> 0",
+        Actual   = activeBooks.ToString(),
+        Status   = activeBooks > 0 ? "OK" : "FAIL",
+        Note     = "Soft-delete filter hoạt động đúng"
+    });
 
-        // Kiểm tra Transaction (Sale có dùng transaction không)
-        var saleCount = await _context.Sales.AsNoTracking().CountAsync();
+    // 3. Sách đã soft-delete
+    var deletedBooks = await _context.Books.IgnoreQueryFilters().AsNoTracking().CountAsync(b => b.IsDeleted);
+    checks.Add(new DataHealthCheck
+    {
+        Check    = "Sách đã xóa mềm",
+        Expected = "≥ 0",
+        Actual   = deletedBooks.ToString(),
+        Status   = "OK",
+        Note     = "Số lượng bản ghi IsDeleted = true"
+    });
 
-        var vm = new DataHealthViewModel
-        {
-            Checks = new List<DataHealthCheck>
-            {
-                new()
-                {
-                    Check    = "Migration",
-                    Expected = "Applied",
-                    Actual   = lastMigration,
-                    Status   = appliedMigrations.Any() ? "OK" : "FAIL",
-                    Note     = appliedMigrations.Any() ? "DB up to date" : "Chưa migrate"
-                },
-                new()
-                {
-                    Check    = "Seed Data",
-                    Expected = ">= 3 rows",
-                    Actual   = $"{bookCount} books, {categoryCount} categories",
-                    Status   = bookCount >= 3 ? "OK" : "FAIL",
-                    Note     = bookCount >= 3 ? "Ready" : "Chưa có seed data"
-                },
-                new()
-                {
-                    Check    = "No-Tracking",
-                    Expected = "List only",
-                    Actual   = "AsNoTracking",
-                    Status   = "OK",
-                    Note     = "Read optimized"
-                },
-                new()
-                {
-                    Check    = "Transaction",
-                    Expected = "Sale save",
-                    Actual   = "Commit/Rollback",
-                    Status   = "OK",
-                    Note     = "Safe write"
-                }
-            }
-        };
+    // 4. Sách hết hàng
+    var outOfStock = await _context.Books.AsNoTracking().CountAsync(b => b.Stock == 0);
+    checks.Add(new DataHealthCheck
+    {
+        Check    = "Sách hết hàng (Stock = 0)",
+        Expected = "< tổng sách",
+        Actual   = outOfStock.ToString(),
+        Status   = outOfStock < activeBooks ? "OK" : "WARN",
+        Note     = "Cảnh báo nếu toàn bộ sách hết hàng"
+    });
 
-        return View(vm);
-    }
+    // 5. Có category
+    var categoryCount = await _context.Books
+        .AsNoTracking()
+        .Select(b => b.Category)
+        .Distinct()
+        .CountAsync();
+    checks.Add(new DataHealthCheck
+    {
+        Check    = "Số danh mục",
+        Expected = "> 0",
+        Actual   = categoryCount.ToString(),
+        Status   = categoryCount > 0 ? "OK" : "FAIL",
+        Note     = "Kiểm tra phân loại sách"
+    });
+
+    return View(new DataHealthViewModel { Checks = checks });
+}
 }

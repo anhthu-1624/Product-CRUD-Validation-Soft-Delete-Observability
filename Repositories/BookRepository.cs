@@ -1,9 +1,9 @@
-using AspNetWeek4.Mvc.Data;
-using AspNetWeek4.Mvc.Models;
+using AspNetWeek5.Mvc.Data;
+using AspNetWeek5.Mvc.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
-namespace AspNetWeek4.Mvc.Repositories;
+namespace AspNetWeek5.Mvc.Repositories;
 
 public class BookRepository : IBookRepository
 {

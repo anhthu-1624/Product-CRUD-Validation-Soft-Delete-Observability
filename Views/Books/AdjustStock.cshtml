@@ -1,0 +1,94 @@
+@model AspNetWeek5.Mvc.ViewModels.BookAdjustStockViewModel
+@{
+    ViewData["Title"] = "Điều chỉnh tồn kho";
+}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-info text-white">
+                <h4 class="mb-0">📦 Điều chỉnh tồn kho</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-light border mb-4">
+                    <div class="row">
+                        <div class="col-6">
+                            <small class="text-muted">BookCode</small>
+                            <div><code>@Model.BookCode</code></div>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Tên sách</small>
+                            <div><strong>@Model.Title</strong></div>
+                        </div>
+                    </div>
+                    <hr class="my-2" />
+                    <div class="row">
+                        <div class="col-6">
+                            <small class="text-muted">Tồn kho hiện tại</small>
+                            <div>
+                                @if (Model.CurrentStock <= Model.MinStock)
+                                { <span class="badge bg-danger fs-6">⚠️ @Model.CurrentStock</span> }
+                                else
+                                { <span class="badge bg-success fs-6">✅ @Model.CurrentStock</span> }
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Tồn kho tối thiểu</small>
+                            <div><span class="badge bg-secondary fs-6">@Model.MinStock</span></div>
+                        </div>
+                    </div>
+                </div>
+                <form asp-action="AdjustStock" asp-route-id="@Model.Id" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                    <input asp-for="Id" type="hidden" />
+                    <input asp-for="RowVersion" type="hidden" />
+                    <div class="mb-4">
+                        <label asp-for="Adjustment" class="form-label fw-semibold"></label>
+                        <div class="input-group">
+                            <span class="input-group-text">±</span>
+                            <input asp-for="Adjustment" class="form-control form-control-lg text-center"
+                                   placeholder="VD: 5 hoặc -3" />
+                        </div>
+                        <span asp-validation-for="Adjustment" class="text-danger small"></span>
+                        <div class="form-text">
+                            Nhập số dương để nhập thêm hàng, số âm để xuất hàng.<br />
+                            Kết quả sau điều chỉnh: <strong id="previewStock">@Model.CurrentStock</strong>
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-info text-white">💾 Xác nhận điều chỉnh</button>
+                        <a asp-action="Detail" asp-route-id="@Model.Id" class="btn btn-outline-secondary">↩ Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="card mt-3 border-warning">
+            <div class="card-header bg-warning text-dark">
+                <small>🧪 Kiểm thử Concurrency (2 tab)</small>
+            </div>
+            <div class="card-body">
+                <ol class="mb-0 small">
+                    <li>Mở trang này ở <strong>Tab 1</strong> và <strong>Tab 2</strong></li>
+                    <li>Tab 1: nhập số điều chỉnh → <strong>chưa bấm Submit</strong></li>
+                    <li>Tab 2: nhập số điều chỉnh khác → bấm <strong>Submit trước</strong></li>
+                    <li>Tab 1: bấm Submit → nhận thông báo <span class="text-danger">⚠️ Xung đột dữ liệu</span></li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const currentStock = @Model.CurrentStock;
+        const input = document.getElementById('Adjustment');
+        const preview = document.getElementById('previewStock');
+        input?.addEventListener('input', () => {
+            const adj = parseInt(input.value) || 0;
+            const result = currentStock + adj;
+            preview.textContent = result;
+            preview.className = result < 0 ? 'text-danger fw-bold'
+                : result <= @Model.MinStock ? 'text-warning fw-bold'
+                : 'text-success fw-bold';
+        });
+    </script>
+}

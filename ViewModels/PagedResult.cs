@@ -1,4 +1,4 @@
-namespace AspNetWeek4.Mvc.ViewModels;
+namespace AspNetWeek5.Mvc.ViewModels;
 
 public class PagedResult<T>
 {
@@ -7,7 +7,7 @@ public class PagedResult<T>
     public int     PageSize   { get; set; }
     public int     TotalItems { get; set; }
 
-    // Computed tự động — không cần set tay
+  
     public int  TotalPages  => (int)Math.Ceiling((double)TotalItems / PageSize);
     public bool HasPrevPage => Page > 1;
     public bool HasNextPage => Page < TotalPages;

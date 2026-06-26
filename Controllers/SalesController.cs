@@ -1,10 +1,10 @@
-using AspNetWeek4.Mvc.Models;
-using AspNetWeek4.Mvc.Services;
-using AspNetWeek4.Mvc.ViewModels;
+using AspNetWeek5.Mvc.Models;
+using AspNetWeek5.Mvc.Services;
+using AspNetWeek5.Mvc.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
-namespace AspNetWeek4.Mvc.Controllers;
+namespace AspNetWeek5.Mvc.Controllers;
 
 public class SalesController : Controller
 {
@@ -58,7 +58,7 @@ public class SalesController : Controller
             TempData["Success"] = "Bán hàng thành công!";
             return RedirectToAction(nameof(Index));
         }
-        catch (Exception ex)
+        catch (InvalidOperationException ex)
         {
             ModelState.AddModelError("", ex.Message);
             var books = await _bookService.GetBookListAsync("", "", "ok", "title", 1, 100);

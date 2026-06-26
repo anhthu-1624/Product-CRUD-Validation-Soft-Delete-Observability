@@ -1,8 +1,8 @@
-using AspNetWeek4.Mvc.Data;
-using AspNetWeek4.Mvc.Models;
+using AspNetWeek5.Mvc.Data;
+using AspNetWeek5.Mvc.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace AspNetWeek4.Mvc.Repositories;
+namespace AspNetWeek5.Mvc.Repositories;
 
 public class SaleRepository : ISaleRepository
 {

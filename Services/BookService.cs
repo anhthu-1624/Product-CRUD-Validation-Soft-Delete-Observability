@@ -1,179 +1,75 @@
-using AspNetWeek4.Mvc.Repositories;
-using AspNetWeek4.Mvc.ViewModels;
-using AspNetWeek4.Mvc.Models;
-using AspNetWeek4.Mvc.Options;
+using AspNetWeek5.Mvc.Data;
+using AspNetWeek5.Mvc.Models;
+using AspNetWeek5.Mvc.ViewModels;
+using Microsoft.EntityFrameworkCore;
 
-namespace AspNetWeek4.Mvc.Services;
-using Microsoft.Extensions.Options;
+namespace AspNetWeek5.Mvc.Services;
 
 public class BookService : IBookService
 {
-    private readonly IBookRepository _bookRepository;
-    private readonly AppSettings _appSettings;
+    private readonly AppDbContext           _context;
+    private readonly ILogger<BookService>   _logger;
 
-    public BookService(IBookRepository bookRepository, IOptions<AppSettings> appSettings)
+    public BookService(AppDbContext context, ILogger<BookService> logger)
     {
-        _bookRepository = bookRepository;
-        _appSettings = appSettings.Value;
+        _context = context;
+        _logger  = logger;
     }
 
-    public async Task<PagedResult<BookListItemViewModel>> GetBookListAsync(
-        string keyword, string genre, string stock, string sortBy, int page, int pageSize)
+    // ───────────────────────── LIST ─────────────────────────
+    public async Task<List<BookListItemViewModel>> GetActiveBooksAsync()
     {
-        var books = await _bookRepository.GetAllReadOnlyAsync();
-
-        // Filter
-        if (!string.IsNullOrWhiteSpace(keyword))
-            books = books.Where(b =>
-                b.Title.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
-                b.Author.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
-                b.Isbn.Contains(keyword, StringComparison.OrdinalIgnoreCase)).ToList();
-
-        if (!string.IsNullOrWhiteSpace(genre))
-            books = books.Where(b => b.Genre == genre).ToList();
-
-        if (stock == "ok")  books = books.Where(b => b.Stock > b.MinStock).ToList();
-        if (stock == "low") books = books.Where(b => b.Stock > 0 && b.Stock <= b.MinStock).ToList();
-        if (stock == "out") books = books.Where(b => b.Stock == 0).ToList();
-
-        // Sort
-        books = sortBy switch
-        {
-            "author"     => books.OrderBy(b => b.Author).ToList(),
-            "price"      => books.OrderBy(b => b.Price).ToList(),
-            "price_desc" => books.OrderByDescending(b => b.Price).ToList(),
-            "stock"      => books.OrderBy(b => b.Stock).ToList(),
-            "newest"     => books.OrderByDescending(b => b.PublishedDate).ToList(),
-            _            => books.OrderBy(b => b.Title).ToList()
-        };
-
-        var totalItems = books.Count;
-        var items = books
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
+        return await _context.Books
+            .AsNoTracking()
+            .OrderByDescending(b => b.CreatedAt)
             .Select(b => new BookListItemViewModel
             {
-                Id        = b.Id,
-                BookCode = b.BookCode,
-                Isbn      = b.Isbn,
-                Title     = b.Title,
-                Author    = b.Author,
-                Genre     = b.Genre,
-                Publisher = b.Publisher,
-                Price     = b.Price,
-                Stock     = b.Stock,
-                MinStock  = b.MinStock
-            }).ToList();
+                Id          = b.Id,
+                BookCode    = b.BookCode,
+                Title       = b.Title,
+                Author      = b.Author,
+                Genre       = b.Genre,
+                Price       = b.Price,
+                Stock       = b.Stock,
+                CreatedAt   = b.CreatedAt
+            })
+            .ToListAsync();
+    }
 
-        return new PagedResult<BookListItemViewModel>
+    // ───────────────────────── DETAIL ───────────────────────
+    public async Task<BookDetailViewModel?> GetDetailAsync(int id)
+    {
+        var book = await _context.Books
+            .AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == id);
+
+        if (book is null) return null;
+
+        return new BookDetailViewModel
         {
-            Items      = items,
-            Page       = page,
-            PageSize   = pageSize,
-            TotalItems = totalItems
+            Id            = book.Id,
+            BookCode      = book.BookCode,
+            Isbn          = book.Isbn,
+            Title         = book.Title,
+            Author        = book.Author,
+            Genre         = book.Genre,
+            Publisher     = book.Publisher,
+            Price         = book.Price,
+            Stock         = book.Stock,
+            MinStock      = book.MinStock,
+            PublishedDate = book.PublishedDate,
+            CreatedAt     = book.CreatedAt,
+            UpdatedAt       = book.UpdatedAt ?? DateTime.UtcNow,
         };
     }
 
-    public async Task<List<string>> GetGenresAsync()
-    {
-        var books = await _bookRepository.GetAllReadOnlyAsync();
-        return books
-            .Where(b => !string.IsNullOrWhiteSpace(b.Genre))
-            .Select(b => b.Genre!)
-            .Distinct()
-            .OrderBy(g => g)
-            .ToList();
-    }
-
-    public async Task<BookStatsViewModel> GetBookStatsAsync()
-    {
-        var books = await _bookRepository.GetAllReadOnlyAsync();
-        var items = books.Select(b => new BookListItemViewModel
-        {
-            Id        = b.Id,
-            BookCode = b.BookCode,
-            Isbn      = b.Isbn,
-            Title     = b.Title,
-            Author    = b.Author,
-            Genre     = b.Genre,
-            Publisher = b.Publisher,
-            Price     = b.Price,
-            Stock     = b.Stock,
-            MinStock  = b.MinStock
-        }).ToList();
-
-        return new BookStatsViewModel
-        {
-            TotalBooks          = items.Count,
-            TotalStock          = items.Sum(b => b.Stock),
-            TotalInventoryValue = books.Sum(b => b.Price * b.Stock),
-            OutOfStockCount     = items.Count(b => b.Stock == 0),
-            NeedReorderCount    = items.Count(b => b.Stock > 0 && b.Stock <= b.MinStock),
-            UrgentBooks         = items.Where(b => b.Stock <= b.MinStock).ToList(),
-            TopExpensive        = items.OrderByDescending(b => b.Price).Take(3).ToList()
-        };
-    }
-    public async Task<BookDetailViewModel?> GetBookByIdAsync(int id)
-{
-    var book = await _bookRepository.GetByIdAsync(id);
-    if (book == null) return null;
-
-    return new BookDetailViewModel
-    {
-        Id            = book.Id,
-        BookCode      = book.BookCode,
-        Isbn          = book.Isbn,
-        Title         = book.Title,
-        Author        = book.Author,
-        Genre         = book.Genre,
-        Publisher     = book.Publisher,
-        Price         = book.Price,
-        Stock         = book.Stock,
-        MinStock      = book.MinStock,
-        PublishedDate = book.PublishedDate,
-        LastUpdatedAt = book.LastUpdatedAt,
-        CategoryName  = book.Category?.Name
-    };
-}
-public async Task<List<BookListItemViewModel>> GetRelatedBooksAsync(int excludeId, string? genre)
-{
-    var books = await _bookRepository.GetAllReadOnlyAsync();
-    return books
-        .Where(b => b.Id != excludeId && b.Genre == genre)
-        .Take(3)
-        .Select(b => new BookListItemViewModel
-        {
-            Id       = b.Id,
-            BookCode = b.BookCode,
-            Isbn     = b.Isbn,
-            Title    = b.Title,
-            Author   = b.Author,
-            Price    = b.Price,
-            Stock    = b.Stock,
-            MinStock = b.MinStock
-        }).ToList();
-}
-public async Task<List<Category>> GetCategoriesAsync()
-{
-    var books = await _bookRepository.GetAllReadOnlyAsync();
-    // Lấy categories từ books vì không có CategoryRepository
-    return books
-        .Where(b => b.Category != null)
-        .Select(b => b.Category!)
-        .DistinctBy(c => c.Id)
-        .OrderBy(c => c.Name)
-        .ToList();
-}
-
-public async Task CreateBookAsync(BookCreateViewModel model)
-{
-    using var transaction = await _bookRepository.BeginTransactionAsync();
-    try
+    // ───────────────────────── CREATE ───────────────────────
+    public async Task CreateAsync(BookCreateViewModel model)
     {
         var book = new Book
         {
-            Isbn          = model.Isbn,
             BookCode      = model.BookCode,
+            Isbn          = model.Isbn,
             Title         = model.Title,
             Author        = model.Author,
             Genre         = model.Genre,
@@ -182,128 +78,209 @@ public async Task CreateBookAsync(BookCreateViewModel model)
             Stock         = model.Stock,
             MinStock      = model.MinStock,
             PublishedDate = model.PublishedDate,
-            LastUpdatedAt = DateTime.Now,
-            CategoryId    = model.CategoryId
+            CategoryId    = model.CategoryId,
+            CreatedAt     = DateTime.UtcNow,
+            UpdatedAt     = DateTime.UtcNow
         };
 
-        await _bookRepository.AddAsync(book);
-        await _bookRepository.SaveChangesAsync();
-        await transaction.CommitAsync();  
-    }
-    catch
-    {
-        await transaction.RollbackAsync();  
-        throw;
-    }
-}
-public async Task<List<BookListItemViewModel>> GetLowStockBooksAsync()
-    {
-        var books = await _bookRepository.GetAllReadOnlyAsync();
-        var threshold = _appSettings.LowStockThreshold;
+        _context.Books.Add(book);
+        await _context.SaveChangesAsync();
 
-        return books
-            .Where(b => b.Stock <= threshold)
-            .OrderBy(b => b.Stock)
-            .Select(b => new BookListItemViewModel
+        _logger.LogInformation(
+            "Book created: {BookCode} – {Title} (Id={Id})",
+            book.BookCode, book.Title, book.Id);
+    }
+
+    // ───────────────────────── GET EDIT ─────────────────────
+    public async Task<BookEditViewModel?> GetEditAsync(int id)
+    {
+        var book = await _context.Books
+            .AsNoTracking()
+            .FirstOrDefaultAsync(b => b.Id == id);
+
+        if (book is null) return null;
+
+        return new BookEditViewModel
+        {
+            Id            = book.Id,
+            BookCode      = book.BookCode,
+            Isbn          = book.Isbn,
+            Title         = book.Title,
+            Author        = book.Author,
+            Genre         = book.Genre,
+            Publisher     = book.Publisher,
+            Price         = book.Price,
+            Stock         = book.Stock,
+            MinStock      = book.MinStock,
+            PublishedDate = book.PublishedDate,
+            CategoryId    = book.CategoryId,
+            RowVersion    = book.RowVersion
+            
+        };
+    }
+
+    // ───────────────────────── UPDATE ───────────────────────
+    public async Task UpdateAsync(BookEditViewModel model)
+    {
+        var book = await _context.Books
+            .FirstOrDefaultAsync(b => b.Id == model.Id)
+            ?? throw new KeyNotFoundException($"Book {model.Id} not found.");
+
+        book.BookCode      = model.BookCode;
+        book.Isbn          = model.Isbn;
+        book.Title         = model.Title;
+        book.Author        = model.Author;
+        book.Genre         = model.Genre;
+        book.Publisher     = model.Publisher;
+        book.Price         = model.Price;
+        book.Stock         = model.Stock;
+        book.MinStock      = model.MinStock;
+        book.PublishedDate = model.PublishedDate;
+        book.CategoryId    = model.CategoryId;
+        book.UpdatedAt     = DateTime.UtcNow;
+
+        // Concurrency: gắn RowVersion từ hidden field vào entry
+        _context.Entry(book).Property(b => b.RowVersion).OriginalValue = model.RowVersion;
+
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Book updated: {BookCode} – {Title} (Id={Id})",
+            book.BookCode, book.Title, book.Id);
+    }
+
+    // ───────────────────────── SOFT DELETE ──────────────────
+    public async Task<bool> SoftDeleteAsync(int id)
+    {
+        var book = await _context.Books.FirstOrDefaultAsync(b => b.Id == id);
+        if (book is null) return false;
+
+        book.DeletedAt = DateTime.UtcNow;
+        book.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        _logger.LogWarning(
+            "Book soft-deleted: {BookCode} – {Title} (Id={Id})",
+            book.BookCode, book.Title, book.Id);
+
+        return true;
+    }
+
+    // ───────────────────────── TRASH ────────────────────────
+    public async Task<List<BookTrashItemViewModel>> GetTrashAsync()
+    {
+        return await _context.Books
+            .IgnoreQueryFilters()           // bỏ global filter IsDeleted
+            .AsNoTracking()
+            .Where(b => b.DeletedAt != null)
+            .OrderByDescending(b => b.DeletedAt)
+            .Select(b => new BookTrashItemViewModel
             {
-                Id       = b.Id,
-                BookCode = b.BookCode,
-                Isbn     = b.Isbn,
-                Title    = b.Title,
-                Author   = b.Author,
-                Genre    = b.Genre,
-                Publisher = b.Publisher,
-                Price    = b.Price,
-                Stock    = b.Stock,
-                MinStock = b.MinStock
-            }).ToList();
+                Id        = b.Id,
+                BookCode  = b.BookCode,
+                Title     = b.Title,
+                Author    = b.Author,
+                DeletedAt = b.DeletedAt!.Value
+            })
+            .ToListAsync();
     }
-    public async Task<BookFilterViewModel> GetFilteredBooksAsync(int? categoryId, decimal? minPrice, decimal? maxPrice)
-{
-    var books = await _bookRepository.GetFilteredReadOnlyAsync(categoryId, minPrice, maxPrice);
-    var all   = await _bookRepository.GetAllReadOnlyAsync();
 
-    return new BookFilterViewModel
+    // ───────────────────────── RESTORE ──────────────────────
+    public async Task<bool> RestoreAsync(int id)
     {
-        CategoryId = categoryId,
-        MinPrice   = minPrice,
-        MaxPrice   = maxPrice,
-        Results = books.Select(b => new BookListItemViewModel
+        var book = await _context.Books
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(b => b.Id == id);
+
+        if (book is null) return false;
+
+        book.DeletedAt = null;
+        book.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Book restored: {BookCode} – {Title} (Id={Id})",
+            book.BookCode, book.Title, book.Id);
+
+        return true;
+    }
+    public async Task<List<BookListItemViewModel>> GetBookListAsync()
+{
+    return await _context.Books
+        .AsNoTracking()
+        .Where(b => !b.IsDeleted)
+        .OrderBy(b => b.Title)
+        .Select(b => new BookListItemViewModel
         {
             Id        = b.Id,
-            BookCode = b.BookCode,
-            Isbn      = b.Isbn,
+            BookCode  = b.BookCode,
             Title     = b.Title,
             Author    = b.Author,
-            Genre     = b.Genre,
             Publisher = b.Publisher,
+            Genre     = b.Genre,
             Price     = b.Price,
             Stock     = b.Stock,
             MinStock  = b.MinStock
-        }).ToList(),
-        Categories = all
-            .Where(b => b.Category != null)
-            .Select(b => b.Category!)
-            .DistinctBy(c => c.Id)
-            .Select(c => new CategoryViewModel { Id = c.Id, Name = c.Name })
-            .OrderBy(c => c.Name)
-            .ToList()
-    };
+        })
+        .ToListAsync();
 }
-public async Task<BookSearchViewModel> SearchBooksAsync(
-    string keyword, string genre, string publisher,
-    decimal? minPrice, decimal? maxPrice)
+    public async Task<PagedResult<BookListItemViewModel>> GetBookListAsync(
+    string keyword, string genre, string stock, string sortBy, int page, int pageSize)
 {
-    var genres = await GetGenresAsync();
-
-    var vm = new BookSearchViewModel
-    {
-        Keyword    = keyword,
-        Genre      = genre,
-        Publisher  = publisher,
-        MinPrice   = minPrice,
-        MaxPrice   = maxPrice,
-        AllGenres  = genres,
-        HasSearched = true
-    };
-
-    var books = await _bookRepository.GetAllReadOnlyAsync();
+    var query = _context.Books
+        .AsNoTracking()
+        .Where(b => !b.IsDeleted)
+        .AsQueryable();
 
     if (!string.IsNullOrWhiteSpace(keyword))
-        books = books.Where(b =>
-            b.Title.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
-            b.Author.Contains(keyword, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+    {
+        var kw = keyword.Trim().ToLower();
+        query = query.Where(b =>
+            b.Title.ToLower().Contains(kw) ||
+            b.Author.ToLower().Contains(kw));
+    }
 
     if (!string.IsNullOrWhiteSpace(genre))
-        books = books.Where(b => b.Genre == genre).ToList();
+        query = query.Where(b => b.Genre == genre);
 
-    if (!string.IsNullOrWhiteSpace(publisher))
-        books = books.Where(b =>
-            b.Publisher != null &&
-            b.Publisher.Contains(publisher, StringComparison.OrdinalIgnoreCase))
-            .ToList();
+    if (stock == "ok")
+        query = query.Where(b => b.Stock > b.MinStock);
+    else if (stock == "low")
+        query = query.Where(b => b.Stock <= b.MinStock);
 
-    if (minPrice.HasValue)
-        books = books.Where(b => b.Price >= minPrice.Value).ToList();
-
-    if (maxPrice.HasValue)
-        books = books.Where(b => b.Price <= maxPrice.Value).ToList();
-
-    vm.Results = books.Select(b => new BookListItemViewModel
+    query = sortBy switch
     {
-        Id        = b.Id,
-        BookCode  = b.BookCode,
-        Isbn      = b.Isbn,
-        Title     = b.Title,
-        Author    = b.Author,
-        Genre     = b.Genre,
-        Publisher = b.Publisher,
-        Price     = b.Price,
-        Stock     = b.Stock,
-        MinStock  = b.MinStock
-    }).ToList();
+        "newest" => query.OrderByDescending(b => b.CreatedAt),
+        "price"  => query.OrderBy(b => b.Price),
+        _        => query.OrderBy(b => b.Title)
+    };
 
-    return vm;
+    var total = await query.CountAsync();
+
+    var items = await query
+        .Skip((page - 1) * pageSize)
+        .Take(pageSize)
+        .Select(b => new BookListItemViewModel
+        {
+            Id        = b.Id,
+            BookCode  = b.BookCode,
+            Title     = b.Title,
+            Author    = b.Author,
+            Publisher = b.Publisher,
+            Genre     = b.Genre,
+            Price     = b.Price,
+            Stock     = b.Stock,
+            MinStock  = b.MinStock,
+            CreatedAt = b.CreatedAt
+        })
+        .ToListAsync();
+
+    return new PagedResult<BookListItemViewModel>
+    {
+        Items      = items,
+        TotalItems = total,
+        Page       = page,
+        PageSize   = pageSize
+    };
 }
 }
